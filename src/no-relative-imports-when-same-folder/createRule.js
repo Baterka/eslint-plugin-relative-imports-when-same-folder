@@ -21,8 +21,15 @@ const ERROR_INFO =
  * @returns {{ImportDeclaration(*): void}}
  */
 function createRule(context) {
-	const filename = context.getFilename(); // sth like "/Users/spic/dev/some_repo/src/library/Foo/Bar/Bar.tsx"
-	const linterCwd = context.getCwd(); // cwd passed to `Linter`, see https://eslint.org/docs/developer-guide/nodejs-api#linter
+	const filename = context.filename ?? context.getFilename?.(); // sth like "/Users/spic/dev/some_repo/src/library/Foo/Bar/Bar.tsx"
+	const linterCwd = context.cwd ?? context.getCwd?.(); // cwd passed to `Linter`, see https://eslint.org/docs/developer-guide/nodejs-api#linter
+
+	if (!filename || !linterCwd) {
+		throw new Error(
+			'Could not determine filename/cwd from ESLint rule context.'
+		);
+	}
+
 	const dirOfInspectedFile = pathModule.dirname(filename); //  "/Users/spic/dev/some_repo/src/library/Foo/Bar"
 
 	const tsConfig = getTsconfig(dirOfInspectedFile)?.config;
@@ -85,9 +92,8 @@ function createRule(context) {
 				return;
 			}
 
-			let relativePath = pathModule.normalize(
-				pathModule.relative(dirOfInspectedFile, importSource)
-			);
+			let relativePath = pathModule.relative(dirOfInspectedFile, importSource);
+			relativePath = relativePath.split(pathModule.sep).join('/');
 
 			const isImportFromParent = relativePath.startsWith('..');
 			if (isImportFromParent) {

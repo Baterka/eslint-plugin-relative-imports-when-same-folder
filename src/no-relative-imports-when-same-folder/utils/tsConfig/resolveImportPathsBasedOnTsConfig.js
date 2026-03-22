@@ -1,6 +1,10 @@
 import pathModule from 'path';
 import { groupBy } from 'ramda';
 
+function toImportPath(value) {
+	return value.replaceAll('\\', '/');
+}
+
 /**
  * Inspects a [tsconfig`s module resolution](https://www.typescriptlang.org/docs/handbook/module-resolution.html)
  * configuration in order to make an absolute import path (that relies on either `baseUrl` and -- additionally -- `paths`) an absolute path starting from the cwd of tsConfig.compilerOptions.
@@ -29,7 +33,7 @@ export default function resolveImportPathsBasedOnTsConfig({
 				'./',
 				''
 			); // ./src -> src
-			return [pathModule.join(baseUrlAsAbsolute, importPath)];
+			return [toImportPath(pathModule.join(baseUrlAsAbsolute, importPath))];
 		}
 	}
 
@@ -71,12 +75,15 @@ export default function resolveImportPathsBasedOnTsConfig({
 				const [aliasRoot] = currentAlias.split('/*'); // '@library'
 
 				const mappedPathSplitAtWildCard = currentMappedPath.split('*'); // 'src/library/*' -> ['src/library/', '*']
-				const [mappedPathRoot] = mappedPathSplitAtWildCard; // src/library/
+				const [mappedPathRootRaw] = mappedPathSplitAtWildCard; // src/library/
+				const mappedPathRoot = mappedPathRootRaw.endsWith('/')
+					? mappedPathRootRaw.slice(0, -1)
+					: mappedPathRootRaw;
 
 				const [importPathRoot] = importPath.split('/');
 
 				if (importPathRoot === aliasRoot) {
-					const sanitizedPath = pathModule.join(
+					const sanitizedPath = toImportPath(
 						importPath.replace(aliasRoot, mappedPathRoot)
 					);
 					possiblePaths.push(sanitizedPath);
@@ -91,7 +98,7 @@ export default function resolveImportPathsBasedOnTsConfig({
 
 	// import is not aliased, return as is
 
-	return [importPath];
+	return [toImportPath(importPath)];
 }
 
 function checkIfUsesWildCard(path) {
