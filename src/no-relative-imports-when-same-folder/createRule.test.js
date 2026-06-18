@@ -268,5 +268,23 @@ describe('createRule', () => {
 				expect(defaultContext.report).not.toHaveBeenCalled();
 			});
 		});
+
+		describe('that imports a package subpath resolving to a non-existent same-folder path', () => {
+			// e.g. `import { defineConfig } from "vitest/config"` inside vitest.config.ts:
+			// resolveImportPathsBasedOnTsConfig maps it to a baseUrl-relative path
+			// ("vitest/config") that looks same-folder, but no such file exists.
+			// The existence check must reject it so it isn't "fixed" to "./vitest/config".
+			it('does not report an error', () => {
+				checkIfPathCanBeResolved.mockImplementationOnce(() => false);
+
+				runRuleForPath({
+					inspectedFilePath: '/Users/spic/dev/some_repo/vitest.config.ts',
+					importPath: 'vitest/config',
+					tsConfig,
+				});
+
+				expect(defaultContext.report).not.toHaveBeenCalled();
+			});
+		});
 	});
 });

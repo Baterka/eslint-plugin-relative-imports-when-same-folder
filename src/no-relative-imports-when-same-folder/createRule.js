@@ -69,24 +69,15 @@ function createRule(context) {
 				(source) => pathModule.join(linterCwd, source) // e.g.["/Users/spic/dev/some_repo/src/library/Foo/Bar/Baz/baz.ts"]
 			);
 
-			// If we have two sources, check if one of these exists. Take the first match.
-			const existingAbsoluteImportSources =
-				absoluteImportSources.length > 1
-					? absoluteImportSources.filter((absoluteImportSource) =>
-							checkIfPathCanBeResolved({
-								fromDir: linterCwd,
-								// pathModule.relative returned sth like Baz/baz.ts. Make it a proper relative import path preceded by a dot.
-								toPath: `./${pathModule.relative(
-									linterCwd,
-									absoluteImportSource
-								)}`,
-							})
-					  )
-					: absoluteImportSources;
+			const existingAbsoluteImportSources = absoluteImportSources.filter(
+				(absoluteImportSource) =>
+					checkIfPathCanBeResolved({
+						fromDir: linterCwd,
+						// pathModule.relative returned sth like Baz/baz.ts. Make it a proper relative import path preceded by a dot.
+						toPath: `./${pathModule.relative(linterCwd, absoluteImportSource)}`,
+					})
+			);
 
-			if (!existingAbsoluteImportSources.length === 1) {
-				return;
-			}
 			const [importSource] = existingAbsoluteImportSources;
 			if (!importSource?.length) {
 				return;
